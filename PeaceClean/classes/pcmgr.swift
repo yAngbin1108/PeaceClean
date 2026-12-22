@@ -769,15 +769,10 @@ final class pcmanager: ObservableObject {
         gameConnectCancel = false
         logmsg("[GAME] 正在连接游戏进程：请现在切到和平精英（保持游戏在前台），连接会自动完成...")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            var ok = false
-            while !ok {
-                if self?.gameConnectCancel ?? true { break }
-                ok = pc_gameclean_init()
-                if ok { break }
-                let msg = String(cString: pc_gameclean_last_message())
-                DispatchQueue.main.async { self?.logmsg("[GAME] 等待游戏前台，重试中: \(msg)") }
-                sleep(2)
-            }
+            if self?.gameConnectCancel ?? true { return }
+            // 只尝试一次：失败时不自动重复 attach，避免游戏异常退出后持续触发 RemoteCall。
+            let ok = pc_gameclean_init()
+            let msg = String(cString: pc_gameclean_last_message())
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 self.gameConnecting = false
@@ -786,7 +781,10 @@ final class pcmanager: ObservableObject {
                     self.logmsg("[GAME] 游戏进程远程会话就绪")
                     if self.ballWanted { self.ballWanted = false; self.startGameBall() }
                 } else {
-                    self.logmsg("[GAME] 已取消连接")
+                    self.ballWanted = false
+                    self.logmsg("[GAME] 连接失败，已停止重试：\(msg)")
+                    pc_keepalive_stop()
+                    self.logmsg("[GAME] 未执行 dylib 注入，请先确认游戏仍在前台运行")
                 }
             }
         }
