@@ -142,3 +142,39 @@ void pc_ball_heartbeat(void)
         if (f) { fputs(buf, f); fclose(f); }
     }
 }
+
+// 检查游戏内面板写下的「卸载」标记，然后远程执行 dlclose 把 PeaceCleanBall.dylib 卸载
+bool pc_ball_unload_if_requested(void)
+{
+    if (!gBallHandle) return false;
+    const char *marker = "/tmp/.peaceclean_ball_unload";
+    char marker2[768] = {0};
+    if (gGameDocs[0]) snprintf(marker2, sizeof(marker2), "%s/.peaceclean_ball_unload", gGameDocs);
+
+    BOOL has = [[NSFileManager defaultManager] fileExistsAtPath:[NSString stringWithUTF8String:marker]];
+    if (!has && marker2[0]) has = [[NSFileManager defaultManager] fileExistsAtPath:[NSString stringWithUTF8String:marker2]];
+    if (!has) return false;
+
+    [[NSFileManager defaultManager] removeItemAtPath:[NSString stringWithUTF8String:marker] error:nil];
+    if (marker2[0]) [[NSFileManager defaultManager] removeItemAtPath:[NSString stringWithUTF8String:marker2] error:nil];
+
+    RemoteCall *rc = (__bridge RemoteCall *)pc_gameclean_remote_call();
+    if (!rc) return false;
+    void *prev = arc_switch_remote_call((__bridge void *)rc);
+    uint64_t handle = (uint64_t)(uintptr_t)gBallHandle;
+    uint64_t mem = rc.trojanMem;
+    bool ok = false;
+    if (mem) {
+        // 先确保窗口已移除
+        [rc remote_write:mem string:"pcball_shutdown"];
+        uint64_t pShut = RemoteArbCallWithTimeout(5, rc, dlsym, handle, mem);
+        if (pShut) RemoteArbCallWithTimeout(5, rc, (void *)(uintptr_t)pShut, 0, 0, 0, 0, 0, 0, 0);
+        // 再 dlclose 卸载
+        uint64_t r = RemoteArbCallWithTimeout(5, rc, dlclose, handle);
+        ok = (r == 0);
+    }
+    arc_switch_remote_call(prev);
+    gBallHandle = NULL;
+    gb_log(ok ? "ball dylib unloaded" : "ball dylib unload attempted");
+    return true;
+}

@@ -25,6 +25,12 @@ bool pc_gameclean_identifiers(void);
 bool pc_gameclean_residue(void);
 bool pc_gameclean_all(void);
 
+// 只用内核读进程列表拿游戏 pid（不做 RemoteCall attach），游戏没运行时返回 0
+int pc_gameclean_game_pid(void);
+
+// 免注入：直接按 bundle id 找到游戏数据容器，清 Caches/tmp/Logs 残留（不需要 RemoteCall）
+bool pc_gameclean_residue_by_container(void);
+
 // 最近一次日志
 const char *pc_gameclean_last_message(void);
 

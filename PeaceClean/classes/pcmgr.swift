@@ -89,6 +89,8 @@ final class pcmanager: ObservableObject {
     private var ballHeartbeatTimer: DispatchSourceTimer?
     private var gameConnectCancel = false
     private var ballWanted = false
+    // 上次 attach 失败时的游戏 pid；同一个 pid 不再重试，避免把游戏线程留在坏状态后继续崩
+    private var failedAttachPid: Int32 = 0
 
     var sbProc: RemoteCall?
     var ytProc = RemoteCall(process: "youtube", useMigFilterBypass: false)
@@ -762,6 +764,15 @@ final class pcmanager: ObservableObject {
             return
         }
         guard !gameConnecting else { return }
+        let pidNow = pc_gameclean_game_pid()
+        if pidNow == 0 {
+            logmsg("[GAME] 没找到游戏进程，请先启动和平精英")
+            return
+        }
+        if failedAttachPid != 0 && pidNow == failedAttachPid {
+            logmsg("[GAME] 上次连接失败（pid \(pidNow)）：请先重启游戏再试，避免重复 attach 导致闪退")
+            return
+        }
         // 游戏在前台时 RemoteCall 才能成立（游戏在后台会被系统挂起，等不到它的线程异常）。
         // 打开静音后台音频，PeaceClean 切到后台也不会被挂起，这样边切到游戏边连接。
         pc_keepalive_start()
@@ -782,9 +793,11 @@ final class pcmanager: ObservableObject {
                     if self.ballWanted { self.ballWanted = false; self.startGameBall() }
                 } else {
                     self.ballWanted = false
-                    self.logmsg("[GAME] 连接失败，已停止重试：\(msg)")
+                    let badPid = pc_gameclean_game_pid()
+                    self.failedAttachPid = badPid
                     pc_keepalive_stop()
-                    self.logmsg("[GAME] 未执行 dylib 注入，请先确认游戏仍在前台运行")
+                    self.logmsg("[GAME] 连接失败，已停止重试：\(msg)")
+                    self.logmsg("[GAME] 未执行 dylib 注入；请重启游戏后再连接（已锁定 pid \(badPid)）")
                 }
             }
         }
@@ -865,7 +878,17 @@ final class pcmanager: ObservableObject {
         stopBallHeartbeat()
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
         t.schedule(deadline: .now(), repeating: 1.0)
-        t.setEventHandler { pc_ball_heartbeat() }
+        t.setEventHandler { [weak self] in
+            pc_ball_heartbeat()
+            // 游戏内点了「清理完成并移除悬浮球」会写标记文件，这里负责真正 dlclose 卸载
+            if pc_ball_unload_if_requested() {
+                DispatchQueue.main.async {
+                    self?.ballRunning = false
+                    self?.stopBallHeartbeat()
+                    self?.logmsg("[BALL] 悬浮球已按要求卸载（dlclose）")
+                }
+            }
+        }
         t.resume()
         ballHeartbeatTimer = t
         pc_ball_heartbeat()
@@ -885,6 +908,22 @@ final class pcmanager: ObservableObject {
             DispatchQueue.main.async {
                 self?.logmsg("[BALL] PeaceClean 退出，已移除游戏内悬浮球")
                 completion?()
+            }
+        }
+    }
+
+    // 免注入的残留清理（不需要连接游戏进程，不碰游戏线程）
+    func runContainerResidueClean() {
+        guard !gameCleanRunning else { return }
+        gameCleanRunning = true
+        logmsg("[SAFE] 免注入清理游戏残留（按数据容器）...")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let ok = pc_gameclean_residue_by_container()
+            let msg = String(cString: pc_gameclean_last_message())
+            DispatchQueue.main.async {
+                self?.gameCleanRunning = false
+                self?.lastCleanMessage = "游戏残留 \(ok ? "已清理" : "清理失败")"
+                self?.logmsg("[SAFE] \(msg)")
             }
         }
     }

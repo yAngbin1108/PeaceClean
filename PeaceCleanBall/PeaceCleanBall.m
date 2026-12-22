@@ -155,6 +155,7 @@ static NSArray<NSString *> *pcball_titles(void)
         @"清理游戏偏好",
         @"深度清理 Keychain",
         @"一键新机（清理并重启）",
+        @"清理完成并移除悬浮球",
     ];
 }
 
@@ -209,6 +210,20 @@ static void pcball_toggle_panel(void)
     }
 }
 
+#define PCBALL_UNLOAD_MARKER "/tmp/.peaceclean_ball_unload"
+
+static void pcball_write_unload_marker(void)
+{
+    FILE *f = fopen(PCBALL_UNLOAD_MARKER, "w");
+    if (f) { fputs("1", f); fclose(f); }
+    NSString *home = NSHomeDirectory();
+    if (home) {
+        NSString *p = [home stringByAppendingPathComponent:@"Documents/.peaceclean_ball_unload"];
+        FILE *f2 = fopen(p.UTF8String ?: "", "w");
+        if (f2) { fputs("1", f2); fclose(f2); }
+    }
+}
+
 static void pcball_handle_row(NSInteger idx)
 {
     switch (idx) {
@@ -221,6 +236,17 @@ static void pcball_handle_row(NSInteger idx)
             pcball_clean_residue();
             pcball_clean_prefs();
             pcball_toast(@"一键新机完成，请重新打开游戏");
+            break;
+        case 5:
+            pcball_clean_keychain();
+            pcball_clean_residue();
+            pcball_clean_prefs();
+            pcball_deep_clean_keychain();
+            pcball_toast(@"清理完成，正在移除悬浮球");
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                pcball_shutdown();
+                pcball_write_unload_marker();
+            });
             break;
         default: break;
     }

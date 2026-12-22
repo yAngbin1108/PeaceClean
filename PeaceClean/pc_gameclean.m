@@ -31,6 +31,7 @@
 #import <stdarg.h>
 #import <dlfcn.h>
 #import "vfs.h"
+#import "utils.h"
 
 static RemoteCall *gGameRC = nil;
 static char gLastMsg[512] = "";
@@ -241,3 +242,53 @@ void pc_gameclean_shutdown(void) {
 
 // 供 pc_gameball.m 使用：返回当前游戏进程会话（RemoteCall*）
 void *pc_gameclean_remote_call(void) { return (__bridge void *)gGameRC; }
+
+// ------------------------------------------------------------
+// 免注入的残留清理：扫描 /private/var/mobile/Containers/Data/Application
+// 用 metadata plist 里的 MCMMetadataIdentifier 找到游戏数据容器，
+// 再清 Library/Caches、tmp、Library/Logs（沙盒逃逸后可直接读写）。
+// ------------------------------------------------------------
+bool pc_gameclean_residue_by_container(void)
+{
+    NSString *root = @"/private/var/mobile/Containers/Data/Application";
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSArray *apps = [fm contentsOfDirectoryAtPath:root error:nil];
+    NSString *target = nil;
+    for (NSString *uuid in apps) {
+        NSString *meta = [root stringByAppendingPathComponent:
+                          [uuid stringByAppendingPathComponent:@".com.apple.mobile_container_manager.metadata.plist"]];
+        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:meta];
+        NSString *bid = d[@"MCMMetadataIdentifier"];
+        if ([bid isEqualToString:@"com.tencent.tmgp.pubgmhd"]) {
+            target = [root stringByAppendingPathComponent:uuid];
+            break;
+        }
+    }
+    if (!target) { gc_log("game container not found"); return false; }
+
+    NSArray *subs = @[@"Library/Caches", @"tmp", @"Library/Logs"];
+    int removed = 0;
+    for (NSString *sub in subs) {
+        NSString *dir = [target stringByAppendingPathComponent:sub];
+        for (NSString *f in [fm contentsOfDirectoryAtPath:dir error:nil]) {
+            if ([fm removeItemAtPath:[dir stringByAppendingPathComponent:f] error:nil]) removed++;
+        }
+    }
+    gc_log("container residue cleaned: %d items (%s)", removed, target.lastPathComponent.UTF8String ?: "?");
+    return true;
+}
+
+// 只用内核 proclist 查游戏 pid（不 attach），没运行返回 0
+int pc_gameclean_game_pid(void)
+{
+    int count = 0;
+    proc_entry_t *list = proclist(PC_GAME_PROCESS, &count);
+    int pid = 0;
+    if (list) {
+        for (int i = 0; i < count; i++) {
+            if (strcmp(list[i].name, PC_GAME_PROCESS) == 0) { pid = (int)list[i].pid; break; }
+        }
+        free_proclist(list);
+    }
+    return pid;
+}

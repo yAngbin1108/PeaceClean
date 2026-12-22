@@ -135,6 +135,8 @@ struct ContentView: View {
                 .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
             Button("游戏清理全部") { mgr.runGameClean(index: 3) }
                 .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
+            Button("游戏残留清理（免注入·不会 attach 游戏进程）") { mgr.runContainerResidueClean() }
+                .disabled(mgr.gameCleanRunning)
             Button(mgr.ballRunning ? "游戏内悬浮球：已注入" : "注入游戏内悬浮球 (PeaceCleanBall)") { mgr.requestGameBall() }
                 .disabled(!mgr.dsready)
         } header: {

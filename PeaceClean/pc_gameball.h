@@ -21,6 +21,9 @@ bool pc_ball_shutdown_remote(void);
 // 写心跳文件：PeaceClean 存活时由 App 每秒调用；dylib 看门狗靠它判断 App 是否已退出
 void pc_ball_heartbeat(void);
 
+// 游戏内面板点了「清理完成并移除悬浮球」后：检测标记文件 -> 远程关闭窗口并 dlclose 卸载 dylib
+bool pc_ball_unload_if_requested(void);
+
 // 悬浮球当前是否已注入
 bool pc_ball_is_injected(void);
 
