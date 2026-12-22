@@ -121,10 +121,10 @@ struct ContentView: View {
             Button(role: .destructive) { mgr.runClean(index: 5) } label: { Text("一键新机（清理并重启）") }
             Divider()
             LabeledContent("游戏进程会话") {
-                Text(mgr.gameSessionReady ? "已连接" : "未连接")
+                Text(mgr.gameSessionReady ? "已连接" : (mgr.gameConnecting ? "连接中…请切到游戏" : "未连接"))
             }
-            Button(mgr.gameSessionReady ? "断开游戏进程会话" : "连接游戏进程 (ShadowTrackerExtra)") {
-                mgr.gameSessionReady ? mgr.endGameSession() : mgr.startGameSession()
+            Button(mgr.gameSessionReady ? "断开游戏进程会话" : (mgr.gameConnecting ? "取消连接" : "连接游戏进程 (ShadowTrackerExtra)")) {
+                (mgr.gameSessionReady || mgr.gameConnecting) ? mgr.endGameSession() : mgr.startGameSession()
             }
             .disabled(!mgr.dsready)
             Button("游戏 Keychain 清理") { mgr.runGameClean(index: 0) }
@@ -135,8 +135,8 @@ struct ContentView: View {
                 .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
             Button("游戏清理全部") { mgr.runGameClean(index: 3) }
                 .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
-            Button(mgr.ballRunning ? "游戏内悬浮球：已注入" : "注入游戏内悬浮球 (PeaceCleanBall)") { mgr.startGameBall() }
-                .disabled(!mgr.gameSessionReady)
+            Button(mgr.ballRunning ? "游戏内悬浮球：已注入" : "注入游戏内悬浮球 (PeaceCleanBall)") { mgr.requestGameBall() }
+                .disabled(!mgr.dsready)
         } header: {
             HeaderLabel(text: "设备清理", icon: "trash")
         } footer: {

@@ -83,9 +83,12 @@ final class pcmanager: ObservableObject {
     @Published var popupRunning: Bool = false
     @Published var lastCleanMessage: String = ""
     @Published var gameSessionReady: Bool = false
+    @Published var gameConnecting: Bool = false
     @Published var gameCleanRunning: Bool = false
     @Published var ballRunning: Bool = false
-    private var ballHeartbeatTimer: Timer?
+    private var ballHeartbeatTimer: DispatchSourceTimer?
+    private var gameConnectCancel = false
+    private var ballWanted = false
 
     var sbProc: RemoteCall?
     var ytProc = RemoteCall(process: "youtube", useMigFilterBypass: false)
@@ -754,23 +757,48 @@ final class pcmanager: ObservableObject {
 
     func startGameSession() {
         guard dsready else { logmsg("[GAME] 需要先完成内核读写"); return }
-        guard !gameSessionReady else { return }
-        logmsg("[GAME] 建立游戏进程远程会话...")
+        if gameSessionReady {
+            if ballWanted { ballWanted = false; startGameBall() }
+            return
+        }
+        guard !gameConnecting else { return }
+        // 游戏在前台时 RemoteCall 才能成立（游戏在后台会被系统挂起，等不到它的线程异常）。
+        // 打开静音后台音频，PeaceClean 切到后台也不会被挂起，这样边切到游戏边连接。
+        pc_keepalive_start()
+        gameConnecting = true
+        gameConnectCancel = false
+        logmsg("[GAME] 正在连接游戏进程：请现在切到和平精英（保持游戏在前台），连接会自动完成...")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let ok = pc_gameclean_init()
+            var ok = false
+            while !ok {
+                if self?.gameConnectCancel ?? true { break }
+                ok = pc_gameclean_init()
+                if ok { break }
+                let msg = String(cString: pc_gameclean_last_message())
+                DispatchQueue.main.async { self?.logmsg("[GAME] 等待游戏前台，重试中: \(msg)") }
+                sleep(2)
+            }
             DispatchQueue.main.async {
-                self?.gameSessionReady = ok
+                guard let self = self else { return }
+                self.gameConnecting = false
+                self.gameSessionReady = ok
                 if ok {
-                    self?.logmsg("[GAME] 游戏进程远程会话就绪")
+                    self.logmsg("[GAME] 游戏进程远程会话就绪")
+                    if self.ballWanted { self.ballWanted = false; self.startGameBall() }
                 } else {
-                    let msg = String(cString: pc_gameclean_last_message())
-                    self?.logmsg("[GAME] 会话失败: \(msg)")
+                    self.logmsg("[GAME] 已取消连接")
                 }
             }
         }
     }
 
     func endGameSession() {
+        if gameConnecting {
+            gameConnectCancel = true
+            ballWanted = false
+            logmsg("[GAME] 已请求取消连接")
+            return
+        }
         guard gameSessionReady else { return }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             pc_gameclean_shutdown()
@@ -807,6 +835,19 @@ final class pcmanager: ObservableObject {
 
     // ── 游戏内悬浮球（注入 PeaceCleanBall.dylib） ──
 
+    // 点「注入游戏内悬浮球」：未连接时先让 startGameSession 连接（连接成功后自动注入）
+    func requestGameBall() {
+        if ballRunning { logmsg("[BALL] 悬浮球已注入"); return }
+        ballWanted = true
+        if gameSessionReady {
+            ballWanted = false
+            startGameBall()
+        } else {
+            logmsg("[BALL] 请切到和平精英：连接成功后会立即注入悬浮球")
+            startGameSession()
+        }
+    }
+
     func startGameBall() {
         guard gameSessionReady else { logmsg("[BALL] 先连接游戏进程会话"); return }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -823,16 +864,17 @@ final class pcmanager: ObservableObject {
     }
 
     private func startBallHeartbeat() {
-        ballHeartbeatTimer?.invalidate()
-        let t = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
-            pc_ball_heartbeat()
-        }
+        stopBallHeartbeat()
+        let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+        t.schedule(deadline: .now(), repeating: 1.0)
+        t.setEventHandler { pc_ball_heartbeat() }
+        t.resume()
         ballHeartbeatTimer = t
         pc_ball_heartbeat()
     }
 
     private func stopBallHeartbeat() {
-        ballHeartbeatTimer?.invalidate()
+        ballHeartbeatTimer?.cancel()
         ballHeartbeatTimer = nil
     }
 

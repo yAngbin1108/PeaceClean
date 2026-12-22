@@ -14,6 +14,7 @@
 #import "pc_overlay.h"
 #import "pc_gameclean.h"
 #import "pc_gameball.h"
+#import "pc_keepalive.h"
 #import "CleanerCore.h"
 #import "HookID.h"
 

@@ -70,9 +70,8 @@ struct PeaceClean: App {
     private func handleScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .inactive, .background:
-            mgr.stopGameBallOnExit {
-                mgr.rcdestroy { }
-            }
+            // 切到游戏时 PeaceClean 留在后台（静音音频保活）：远程会话和悬浮球都要保留。
+            // 真正关闭（划掉 App）后，dylib 的心跳看门狗会在 4 秒内自动移除悬浮球。
             globallogger.stopcapture()
         case .active:
             globallogger.capture()
