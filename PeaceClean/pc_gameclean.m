@@ -34,6 +34,7 @@
 #import "utils.h"
 
 static RemoteCall *gGameRC = nil;
+static char gGameProcessName[128] = PC_GAME_PROCESS;
 static char gLastMsg[512] = "";
 
 static void gc_log(const char *fmt, ...) {
@@ -222,14 +223,42 @@ bool pc_gameclean_all(void) {
 
 bool pc_gameclean_init(void) {
     if (gGameRC) return true;
-    RemoteCall *rc = [[RemoteCall alloc] initWithProcess:[NSString stringWithUTF8String:PC_GAME_PROCESS]
+
+    // 自动从内核进程列表匹配游戏真实进程名：先精确 ShadowTrackerExtra，
+    // 再按 Shadow/Tracker/TGPA/PUBG/TMGP 关键词匹配。
+    int count = 0;
+    proc_entry_t *list = proclist(NULL, &count);
+    char selected[128] = PC_GAME_PROCESS;
+    if (list) {
+        int best = -1;
+        for (int i = 0; i < count; i++) {
+            const char *n = list[i].name;
+            int score = 0;
+            if (strcmp(n, PC_GAME_PROCESS) == 0) score = 1000;
+            else if (strstr(n, "ShadowTracker") || strstr(n, "ShadowTrackerExtra")) score = 900;
+            else if (strstr(n, "TGPA") || strstr(n, "PUBG") || strstr(n, "pubg")) score = 800;
+            else if (strstr(n, "tmgp") || strstr(n, "TMGP") || strstr(n, "Tracker")) score = 700;
+            if (score > (best >= 0 ? 0 : -1)) {
+                best = i;
+                strncpy(selected, n, sizeof(selected) - 1);
+                selected[sizeof(selected) - 1] = 0;
+                if (score >= 1000) break;
+            }
+        }
+        free_proclist(list);
+    }
+    strncpy(gGameProcessName, selected, sizeof(gGameProcessName) - 1);
+    gGameProcessName[sizeof(gGameProcessName) - 1] = 0;
+    gc_log("game process candidate: %s", gGameProcessName);
+
+    RemoteCall *rc = [[RemoteCall alloc] initWithProcess:[NSString stringWithUTF8String:gGameProcessName]
                                         useMigFilterBypass:NO];
     if (!rc) {
-        gc_log("RemoteCall(game) init failed: %s", RemoteCall.lastInitError.UTF8String ?: "unknown");
+        gc_log("RemoteCall(game:%s) init failed: %s", gGameProcessName, RemoteCall.lastInitError.UTF8String ?: "unknown");
         return false;
     }
     gGameRC = rc;
-    gc_log("game RemoteCall ready pid=%d", (int)rc.pid);
+    gc_log("game RemoteCall ready process=%s pid=%d", gGameProcessName, (int)rc.pid);
     return true;
 }
 
@@ -282,13 +311,26 @@ bool pc_gameclean_residue_by_container(void)
 int pc_gameclean_game_pid(void)
 {
     int count = 0;
-    proc_entry_t *list = proclist(PC_GAME_PROCESS, &count);
+    proc_entry_t *list = proclist(NULL, &count);
     int pid = 0;
+    int bestScore = -1;
     if (list) {
         for (int i = 0; i < count; i++) {
-            if (strcmp(list[i].name, PC_GAME_PROCESS) == 0) { pid = (int)list[i].pid; break; }
+            const char *n = list[i].name;
+            int score = 0;
+            if (strcmp(n, PC_GAME_PROCESS) == 0) score = 1000;
+            else if (strstr(n, "ShadowTracker")) score = 900;
+            else if (strstr(n, "TGPA") || strstr(n, "PUBG") || strstr(n, "pubg")) score = 800;
+            else if (strstr(n, "tmgp") || strstr(n, "TMGP") || strstr(n, "Tracker")) score = 700;
+            if (score > bestScore) {
+                bestScore = score;
+                pid = (int)list[i].pid;
+                strncpy(gGameProcessName, n, sizeof(gGameProcessName) - 1);
+                gGameProcessName[sizeof(gGameProcessName) - 1] = 0;
+            }
         }
         free_proclist(list);
     }
+    if (pid) gc_log("matched game process: %s pid=%d", gGameProcessName, pid);
     return pid;
 }
