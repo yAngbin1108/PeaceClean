@@ -28,4 +28,7 @@ bool pc_gameclean_all(void);
 // 最近一次日志
 const char *pc_gameclean_last_message(void);
 
+// 当前游戏进程 RemoteCall 会话（void* -> RemoteCall*），未初始化返回 NULL
+void *pc_gameclean_remote_call(void);
+
 #endif /* pc_gameclean_h */

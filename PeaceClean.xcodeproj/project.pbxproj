@@ -9,7 +9,27 @@
 /* Begin PBXBuildFile section */
 		9F4A1D2F3C4E567890123456 /* PeaceClean/lib/libxpf.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F4A1D2E3C4E567890123456 /* PeaceClean/lib/libxpf.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		9F4A1D423C4E567890123456 /* PeaceClean/lib/libgrabkernel2.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9F4A1D413C4E567890123456 /* PeaceClean/lib/libgrabkernel2.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		E0FCE963C6033FA7AD18309A /* PeaceCleanBall.m in Sources */ = {isa = PBXBuildFile; fileRef = 85A3AFC897AB81A83B7D1A1E /* PeaceCleanBall.m */; };
+		BE8554D491AE953078031C5E /* PeaceCleanBall.dylib in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F6962285C2FD83E49A5B7659 /* PeaceCleanBall.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		42326813AD2E6DA1BACB36DF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CC1C8B312F71DF9C00206982 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6A949D17BA36D1A422971A9B;
+			remoteInfo = PeaceCleanBall;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		A38B9E5A2CBAC9494DF8CBB9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6A949D17BA36D1A422971A9B /* PeaceCleanBall */;
+			targetProxy = 42326813AD2E6DA1BACB36DF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		9F4A1D313C4E567890123456 /* Embed Frameworks */ = {
@@ -20,6 +40,7 @@
 			files = (
 				9F4A1D2F3C4E567890123456 /* PeaceClean/lib/libxpf.dylib in Embed Frameworks */,
 				9F4A1D423C4E567890123456 /* PeaceClean/lib/libgrabkernel2.dylib in Embed Frameworks */,
+				BE8554D491AE953078031C5E /* PeaceCleanBall.dylib in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -42,6 +63,8 @@
 		9F4A1D413C4E567890123456 /* PeaceClean/lib/libgrabkernel2.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; path = PeaceClean/lib/libgrabkernel2.dylib; sourceTree = "<group>"; };
 		CC1C8B392F71DF9C00206982 /* PeaceClean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PeaceClean.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC6842DF2F8311C300B08EB0 /* libSystem.B.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libSystem.B.tbd; path = usr/lib/libSystem.B.tbd; sourceTree = SDKROOT; };
+		85A3AFC897AB81A83B7D1A1E /* PeaceCleanBall.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeaceCleanBall.m; sourceTree = "<group>"; };
+		F6962285C2FD83E49A5B7659 /* PeaceCleanBall.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = PeaceCleanBall.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -67,6 +90,13 @@
 
 /* Begin PBXFrameworksBuildPhase section */
 		CC1C8B362F71DF9C00206982 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DFAAF9DAE578AD925242C4A7 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -150,6 +180,7 @@
 		CC1C8B302F71DF9C00206982 = {
 			isa = PBXGroup;
 			children = (
+				B15C198F95966A87EE96A836 /* PeaceCleanBall */,
 				CC1C8B3B2F71DF9C00206982 /* PeaceClean */,
 				CC1C8B3A2F71DF9C00206982 /* Products */,
 				CC1C8B822F72C8E000206982 /* Recovered References */,
@@ -160,6 +191,7 @@
 		CC1C8B3A2F71DF9C00206982 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				F6962285C2FD83E49A5B7659 /* PeaceCleanBall.dylib */,
 				CC1C8B392F71DF9C00206982 /* PeaceClean.app */,
 			);
 			name = Products;
@@ -183,6 +215,14 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		B15C198F95966A87EE96A836 /* PeaceCleanBall */ = {
+			isa = PBXGroup;
+			children = (
+				85A3AFC897AB81A83B7D1A1E /* PeaceCleanBall.m */,
+			);
+			path = PeaceCleanBall;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -200,6 +240,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				A38B9E5A2CBAC9494DF8CBB9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				CC1C8B3B2F71DF9C00206982 /* PeaceClean */,
@@ -210,6 +251,22 @@
 			productName = PeaceClean;
 			productReference = CC1C8B392F71DF9C00206982 /* PeaceClean.app */;
 			productType = "com.apple.product-type.application";
+		};
+		6A949D17BA36D1A422971A9B /* PeaceCleanBall */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 265FEE60D56E1EADD65710B3 /* Build configuration list for PBXNativeTarget "PeaceCleanBall" */;
+			buildPhases = (
+				763361B291EE375A56C33CDB /* Sources */,
+				DFAAF9DAE578AD925242C4A7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PeaceCleanBall;
+			productName = PeaceCleanBall;
+			productReference = F6962285C2FD83E49A5B7659 /* PeaceCleanBall.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
 		};
 /* End PBXNativeTarget section */
 
@@ -243,6 +300,7 @@
 			projectRoot = "";
 			targets = (
 				CC1C8B382F71DF9C00206982 /* PeaceClean */,
+				6A949D17BA36D1A422971A9B /* PeaceCleanBall */,
 			);
 		};
 /* End PBXProject section */
@@ -283,6 +341,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		763361B291EE375A56C33CDB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E0FCE963C6033FA7AD18309A /* PeaceCleanBall.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -516,6 +582,58 @@
 			};
 			name = Release;
 		};
+		876C2A045D196E319B76E85F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				EXECUTABLE_PREFIX = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/PeaceCleanBall",
+				);
+				INFOPLIST_FILE = PeaceCleanBall/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MACH_O_TYPE = mh_dylib;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peaceclean.ball;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FBA427650EB03C0C5961E481 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				EXECUTABLE_PREFIX = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/PeaceCleanBall",
+				);
+				INFOPLIST_FILE = PeaceCleanBall/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				MACH_O_TYPE = mh_dylib;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peaceclean.ball;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -533,6 +651,15 @@
 			buildConfigurations = (
 				CC1C8B452F71DF9C00206982 /* Debug */,
 				CC1C8B462F71DF9C00206982 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		265FEE60D56E1EADD65710B3 /* Build configuration list for PBXNativeTarget "PeaceCleanBall" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				876C2A045D196E319B76E85F /* Debug */,
+				FBA427650EB03C0C5961E481 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

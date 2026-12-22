@@ -238,3 +238,6 @@ void pc_gameclean_shutdown(void) {
         gGameRC = nil;
     }
 }
+
+// 供 pc_gameball.m 使用：返回当前游戏进程会话（RemoteCall*）
+void *pc_gameclean_remote_call(void) { return (__bridge void *)gGameRC; }

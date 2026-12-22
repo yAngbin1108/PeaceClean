@@ -84,6 +84,8 @@ final class pcmanager: ObservableObject {
     @Published var lastCleanMessage: String = ""
     @Published var gameSessionReady: Bool = false
     @Published var gameCleanRunning: Bool = false
+    @Published var ballRunning: Bool = false
+    private var ballHeartbeatTimer: Timer?
 
     var sbProc: RemoteCall?
     var ytProc = RemoteCall(process: "youtube", useMigFilterBypass: false)
@@ -800,6 +802,47 @@ final class pcmanager: ObservableObject {
                 self?.lastCleanMessage = "\(name) \(ok ? "完成" : "失败")"
                 self?.logmsg("[GAME] \(name) \(ok ? "完成" : "失败") \(detail)")
             }
+        }
+    }
+
+    // ── 游戏内悬浮球（注入 PeaceCleanBall.dylib） ──
+
+    func startGameBall() {
+        guard gameSessionReady else { logmsg("[BALL] 先连接游戏进程会话"); return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            // 写 PeaceClean pid，dylib 的看门狗靠它判断本 App 是否已退出
+            try? "\(getpid())".write(toFile: "/tmp/.peaceclean_host_pid", atomically: true, encoding: .utf8)
+            let ok = pc_ball_inject()
+            let msg = String(cString: pc_ball_last_message())
+            DispatchQueue.main.async {
+                self?.ballRunning = ok
+                self?.logmsg("[BALL] \(ok ? "悬浮球已注入" : "注入失败") \(msg)")
+                if ok { self?.startBallHeartbeat() }
+            }
+        }
+    }
+
+    private func startBallHeartbeat() {
+        ballHeartbeatTimer?.invalidate()
+        let t = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            pc_ball_heartbeat()
+        }
+        ballHeartbeatTimer = t
+        pc_ball_heartbeat()
+    }
+
+    private func stopBallHeartbeat() {
+        ballHeartbeatTimer?.invalidate()
+        ballHeartbeatTimer = nil
+    }
+
+    func stopGameBallOnExit() {
+        guard ballRunning else { return }
+        ballRunning = false
+        stopBallHeartbeat()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            _ = pc_ball_shutdown_remote()
+            self?.logmsg("[BALL] PeaceClean 退出，已移除游戏内悬浮球")
         }
     }
 }
