@@ -119,6 +119,22 @@ struct ContentView: View {
             Button("变更设备标识符") { mgr.runClean(index: 3) }
             Button("深度清理 Keychain 残留") { mgr.runClean(index: 4) }
             Button(role: .destructive) { mgr.runClean(index: 5) } label: { Text("一键新机（清理并重启）") }
+            Divider()
+            LabeledContent("游戏进程会话") {
+                Text(mgr.gameSessionReady ? "已连接" : "未连接")
+            }
+            Button(mgr.gameSessionReady ? "断开游戏进程会话" : "连接游戏进程 (ShadowTrackerExtra)") {
+                mgr.gameSessionReady ? mgr.endGameSession() : mgr.startGameSession()
+            }
+            .disabled(!mgr.dsready)
+            Button("游戏 Keychain 清理") { mgr.runGameClean(index: 0) }
+                .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
+            Button("游戏标识符读取") { mgr.runGameClean(index: 1) }
+                .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
+            Button("游戏残留读取") { mgr.runGameClean(index: 2) }
+                .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
+            Button("游戏清理全部") { mgr.runGameClean(index: 3) }
+                .disabled(!mgr.gameSessionReady || mgr.gameCleanRunning)
         } header: {
             HeaderLabel(text: "设备清理", icon: "trash")
         } footer: {

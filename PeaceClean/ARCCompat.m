@@ -28,6 +28,15 @@ void arc_use_existing_remote_call(void *rc) {
     gARCInjected = YES;
 }
 
+// 把 gARC 临时切换到另一个进程的 RemoteCall 会话；返回上一个指针。
+// 调用方负责在完成后切回（通常配合 arc_session_restore）。
+void *arc_switch_remote_call(void *rc) {
+    void *prev = (__bridge void *)gARC;
+    gARC = (__bridge RemoteCall *)rc;
+    gARCInjected = YES;
+    return prev;
+}
+
 void log_user(const char *fmt, ...) {
     if (!fmt) return;
     va_list ap; va_start(ap, fmt);

@@ -82,6 +82,8 @@ final class pcmanager: ObservableObject {
     @Published var showLogs: Bool = false
     @Published var popupRunning: Bool = false
     @Published var lastCleanMessage: String = ""
+    @Published var gameSessionReady: Bool = false
+    @Published var gameCleanRunning: Bool = false
 
     var sbProc: RemoteCall?
     var ytProc = RemoteCall(process: "youtube", useMigFilterBypass: false)
@@ -742,6 +744,61 @@ final class pcmanager: ObservableObject {
             pc_overlay_shutdown()
             DispatchQueue.main.async {
                 self?.popupRunning = false
+            }
+        }
+    }
+
+    // ── 游戏进程清理（方案 B：RemoteCall 到 ShadowTrackerExtra） ──
+
+    func startGameSession() {
+        guard dsready else { logmsg("[GAME] 需要先完成内核读写"); return }
+        guard !gameSessionReady else { return }
+        logmsg("[GAME] 建立游戏进程远程会话...")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let ok = pc_gameclean_init()
+            DispatchQueue.main.async {
+                self?.gameSessionReady = ok
+                if ok {
+                    self?.logmsg("[GAME] 游戏进程远程会话就绪")
+                } else {
+                    let msg = String(cString: pc_gameclean_last_message())
+                    self?.logmsg("[GAME] 会话失败: \(msg)")
+                }
+            }
+        }
+    }
+
+    func endGameSession() {
+        guard gameSessionReady else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            pc_gameclean_shutdown()
+            DispatchQueue.main.async {
+                self?.gameSessionReady = false
+                self?.logmsg("[GAME] 游戏进程远程会话已关闭")
+            }
+        }
+    }
+
+    func runGameClean(index: Int) {
+        guard gameSessionReady else { logmsg("[GAME] 先建立游戏进程会话"); return }
+        guard !gameCleanRunning else { return }
+        gameCleanRunning = true
+        let names = ["游戏 Keychain", "游戏标识符(读取)", "游戏残留(读取)"]
+        let name = (index >= 0 && index < names.count) ? names[index] : "游戏清理"
+        logmsg("[GAME] \(name) 开始")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var ok = false
+            switch index {
+            case 0: ok = pc_gameclean_keychain()
+            case 1: ok = pc_gameclean_identifiers()
+            case 2: ok = pc_gameclean_residue()
+            default: ok = pc_gameclean_all()
+            }
+            let detail = String(cString: pc_gameclean_last_message())
+            DispatchQueue.main.async {
+                self?.gameCleanRunning = false
+                self?.lastCleanMessage = "\(name) \(ok ? "完成" : "失败")"
+                self?.logmsg("[GAME] \(name) \(ok ? "完成" : "失败") \(detail)")
             }
         }
     }

@@ -25,6 +25,9 @@ extern "C" {
 // 注入 lara 已初始化的 SpringBoard RemoteCall（避免双会话冲突）
 void arc_use_existing_remote_call(void *rc);
 
+// 临时切换 gARC 到另一个进程的 RemoteCall 会话，返回上一个会话指针
+void *arc_switch_remote_call(void *rc);
+
 // statbar 依赖的日志函数
 void log_user(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 

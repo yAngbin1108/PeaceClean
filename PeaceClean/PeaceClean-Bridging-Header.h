@@ -12,6 +12,7 @@
 #import "persistence.h"
 #import "remote_objc.h"
 #import "pc_overlay.h"
+#import "pc_gameclean.h"
 #import "CleanerCore.h"
 #import "HookID.h"
 
