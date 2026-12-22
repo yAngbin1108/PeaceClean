@@ -70,8 +70,9 @@ struct PeaceClean: App {
     private func handleScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .inactive, .background:
-            mgr.stopGameBallOnExit()
-            mgr.rcdestroy { }
+            mgr.stopGameBallOnExit {
+                mgr.rcdestroy { }
+            }
             globallogger.stopcapture()
         case .active:
             globallogger.capture()

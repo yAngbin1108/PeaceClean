@@ -836,13 +836,16 @@ final class pcmanager: ObservableObject {
         ballHeartbeatTimer = nil
     }
 
-    func stopGameBallOnExit() {
-        guard ballRunning else { return }
+    func stopGameBallOnExit(completion: (() -> Void)? = nil) {
+        guard ballRunning else { completion?(); return }
         ballRunning = false
         stopBallHeartbeat()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             _ = pc_ball_shutdown_remote()
-            self?.logmsg("[BALL] PeaceClean 退出，已移除游戏内悬浮球")
+            DispatchQueue.main.async {
+                self?.logmsg("[BALL] PeaceClean 退出，已移除游戏内悬浮球")
+                completion?()
+            }
         }
     }
 }
