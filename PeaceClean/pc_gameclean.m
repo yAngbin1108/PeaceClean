@@ -29,6 +29,7 @@
 #import <stdio.h>
 #import <string.h>
 #import <stdarg.h>
+#include <unistd.h>
 #import <dlfcn.h>
 #import "vfs.h"
 #import "utils.h"
@@ -221,35 +222,62 @@ bool pc_gameclean_all(void) {
     return k || i || r;
 }
 
-bool pc_gameclean_init(void) {
-    if (gGameRC) return true;
-
-    // 自动从内核进程列表匹配游戏真实进程名：先精确 ShadowTrackerExtra，
-    // 再按 Shadow/Tracker/TGPA/PUBG/TMGP 关键词匹配。
+// 匹配游戏进程：要求 score > 0（排除所有无关进程，也排除自己），
+// 命中失败时把进程名摘要写日志，方便排查真实进程名。
+static int pc_match_game_process(char *outName, size_t outLen)
+{
     int count = 0;
     proc_entry_t *list = proclist(NULL, &count);
-    char selected[128] = PC_GAME_PROCESS;
+    int bestPid = 0, bestScore = 0;
     if (list) {
-        int best = -1;
         for (int i = 0; i < count; i++) {
             const char *n = list[i].name;
             int score = 0;
             if (strcmp(n, PC_GAME_PROCESS) == 0) score = 1000;
-            else if (strstr(n, "ShadowTracker") || strstr(n, "ShadowTrackerExtra")) score = 900;
+            else if (strstr(n, "ShadowTracker")) score = 900;
             else if (strstr(n, "TGPA") || strstr(n, "PUBG") || strstr(n, "pubg")) score = 800;
             else if (strstr(n, "tmgp") || strstr(n, "TMGP") || strstr(n, "Tracker")) score = 700;
-            if (score > (best >= 0 ? 0 : -1)) {
-                best = i;
-                strncpy(selected, n, sizeof(selected) - 1);
-                selected[sizeof(selected) - 1] = 0;
+            if (score <= 0) continue;
+            if ((int)list[i].pid == (int)getpid()) continue;
+            if (score > bestScore) {
+                bestScore = score;
+                bestPid = (int)list[i].pid;
+                if (outName && outLen) {
+                    strncpy(outName, n, outLen - 1);
+                    outName[outLen - 1] = 0;
+                }
                 if (score >= 1000) break;
             }
         }
+        if (bestPid == 0) {
+            // 没匹配到：把候选进程名打出来（过滤系统 daemon 噪声）
+            char dump[512] = {0};
+            for (int i = 0; i < count && strlen(dump) < 400; i++) {
+                const char *n = list[i].name;
+                if (strlen(n) < 4) continue;
+                if (strstr(n, "com.apple") || strstr(n, "daemon")) continue;
+                strncat(dump, n, sizeof(dump) - strlen(dump) - 2);
+                strncat(dump, ",", sizeof(dump) - strlen(dump) - 2);
+            }
+            gc_log("no game process matched; recent procs: %s", dump);
+        }
         free_proclist(list);
+    }
+    return bestPid;
+}
+
+bool pc_gameclean_init(void) {
+    if (gGameRC) return true;
+
+    char selected[128] = {0};
+    int gpid = pc_match_game_process(selected, sizeof(selected));
+    if (gpid == 0 || selected[0] == 0) {
+        gc_log("game process not found (search: %s)", PC_GAME_PROCESS);
+        return false;
     }
     strncpy(gGameProcessName, selected, sizeof(gGameProcessName) - 1);
     gGameProcessName[sizeof(gGameProcessName) - 1] = 0;
-    gc_log("game process candidate: %s", gGameProcessName);
+    gc_log("game process candidate: %s pid=%d", gGameProcessName, gpid);
 
     RemoteCall *rc = [[RemoteCall alloc] initWithProcess:[NSString stringWithUTF8String:gGameProcessName]
                                         useMigFilterBypass:NO];
@@ -310,27 +338,12 @@ bool pc_gameclean_residue_by_container(void)
 // 只用内核 proclist 查游戏 pid（不 attach），没运行返回 0
 int pc_gameclean_game_pid(void)
 {
-    int count = 0;
-    proc_entry_t *list = proclist(NULL, &count);
-    int pid = 0;
-    int bestScore = -1;
-    if (list) {
-        for (int i = 0; i < count; i++) {
-            const char *n = list[i].name;
-            int score = 0;
-            if (strcmp(n, PC_GAME_PROCESS) == 0) score = 1000;
-            else if (strstr(n, "ShadowTracker")) score = 900;
-            else if (strstr(n, "TGPA") || strstr(n, "PUBG") || strstr(n, "pubg")) score = 800;
-            else if (strstr(n, "tmgp") || strstr(n, "TMGP") || strstr(n, "Tracker")) score = 700;
-            if (score > bestScore) {
-                bestScore = score;
-                pid = (int)list[i].pid;
-                strncpy(gGameProcessName, n, sizeof(gGameProcessName) - 1);
-                gGameProcessName[sizeof(gGameProcessName) - 1] = 0;
-            }
-        }
-        free_proclist(list);
+    char name[128] = {0};
+    int pid = pc_match_game_process(name, sizeof(name));
+    if (pid) {
+        strncpy(gGameProcessName, name, sizeof(gGameProcessName) - 1);
+        gGameProcessName[sizeof(gGameProcessName) - 1] = 0;
+        gc_log("matched game process: %s pid=%d", gGameProcessName, pid);
     }
-    if (pid) gc_log("matched game process: %s pid=%d", gGameProcessName, pid);
     return pid;
 }
